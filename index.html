@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neumorphic Exam & GK Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #e4ebf5;
+      --surface: #e4ebf5;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --neu-out: 12px 12px 24px #c1c9d6, -12px -12px 24px #ffffff;
+      --neu-out-sm: 6px 6px 13px #c1c9d6, -6px -6px 13px #ffffff;
+      --neu-in: inset 6px 6px 12px #c1c9d6, inset -6px -6px 12px #ffffff;
+      --neu-in-sm: inset 4px 4px 8px #c1c9d6, inset -4px -4px 8px #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e7eef8 0%, #dde6f2 100%);
+      color: var(--text);
+      padding: 22px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 18px 18px 36px #c1c9d6, -18px -18px 36px #ffffff;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .orb-a { width: 240px; height: 240px; top: -60px; left: -60px; animation: floatSlow 9s ease-in-out infinite alternate; }
+    .orb-b { width: 180px; height: 180px; bottom: 30px; right: -45px; animation: floatReverse 11s ease-in-out infinite alternate; }
+
+    @keyframes floatSlow {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(22px, 28px) scale(1.06); }
+    }
+    @keyframes floatReverse {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-24px, -20px) scale(1.08); }
+    }
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .app-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .neu-card {
+      background: var(--surface);
+      border-radius: 30px;
+      padding: 28px 24px;
+      box-shadow: var(--neu-out);
+      animation: cardReveal 0.35s ease both;
+      position: relative;
+    }
+
+    .neu-input, .neu-textarea {
+      width: 100%;
+      border: 1.5px solid transparent;
+      outline: none;
+      background: var(--surface);
+      box-shadow: var(--neu-in);
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .neu-input:focus, .neu-textarea:focus {
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    .neu-textarea { min-height: 92px; resize: vertical; }
+
+    .neu-btn {
+      width: 100%;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      border-radius: 16px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: all 0.18s ease;
+    }
+
+    .neu-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .neu-btn:active:not(:disabled) { box-shadow: var(--neu-in-sm); transform: scale(0.99); }
+    .neu-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .neu-btn.primary {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+    }
+
+    .neu-btn.sm {
+      width: auto;
+      padding: 9px 14px;
+      font-size: 13px;
+      border-radius: 13px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      padding: 10px 18px;
+      border-radius: 22px;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 17px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 15px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+    }
+
+    .stat-num { font-size: 28px; font-weight: 800; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 11px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .tab-btn {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover { transform: translateY(-2px); color: var(--accent); }
+    .tab-btn.active { box-shadow: var(--neu-in); color: var(--accent); transform: translateY(0); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+      gap: 18px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--neu-in-sm);
+      margin-bottom: 6px;
+    }
+    .tag.pending { color: var(--warning); }
+    .tag.done { color: var(--success); }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--surface);
+      box-shadow: var(--neu-in-sm);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      transition: width 0.3s ease;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      border: 1.5px solid transparent;
+      outline: none;
+      cursor: pointer;
+      background: var(--surface);
+      box-shadow: var(--neu-out-sm);
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .opt-btn.selected { box-shadow: var(--neu-in); color: var(--accent); border-color: rgba(37, 99, 235, 0.35); }
+
+    .qa-box {
+      background: var(--surface);
+      box-shadow: var(--neu-in-sm);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .qa-box.right { border-left: 4px solid var(--success); }
+    .qa-box.wrong { border-left: 4px solid var(--danger); }
+
+    .badge-right { color: var(--success); font-weight: 700; }
+    .badge-wrong { color: var(--danger); font-weight: 700; }
+
+    .section-panel { display: none; }
+    .section-panel.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+
+  <div class="app-wrap">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="user-pill">
+        <div class="avatar" id="user-avatar">S</div>
+        <div>
+          <div style="font-weight:800; font-size:16px;" id="user-display-name">Student</div>
+          <div style="font-size:12px; color:var(--muted);">Exam, Results & GK Hub</div>
+        </div>
+      </div>
+      <button type="button" class="neu-btn sm" id="btn-edit-name">
+        <i class="fa-solid fa-pen"></i> Change Name
+      </button>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-total-exams">0</div>
+        <div style="font-size:13px; color:var(--muted);">Total Exams</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--warning);" id="stat-pending-exams">0</div>
+        <div style="font-size:13px; color:var(--muted);">Pending Exams</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--success);" id="stat-done-exams">0</div>
+        <div style="font-size:13px; color:var(--muted);">Completed Exams</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--accent);" id="stat-pdfs">0</div>
+        <div style="font-size:13px; color:var(--muted);">GK PDFs</div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="nav-tabs">
+      <button type="button" class="tab-btn active" id="nav-pending">
+        <i class="fa-regular fa-clock"></i> Pending Exams
+      </button>
+      <button type="button" class="tab-btn" id="nav-completed">
+        <i class="fa-solid fa-circle-check"></i> Completed Exams
+      </button>
+      <button type="button" class="tab-btn" id="nav-results">
+        <i class="fa-solid fa-square-poll-vertical"></i> All Results & Q/A
+      </button>
+      <button type="button" class="tab-btn" id="nav-pdfs">
+        <i class="fa-solid fa-file-pdf"></i> GK PDFs
+      </button>
+      <button type="button" class="tab-btn" id="nav-create">
+        <i class="fa-solid fa-plus"></i> Add Exam
+      </button>
+    </div>
+
+    <!-- SECTIONS -->
+    <section id="panel-pending" class="section-panel show"></section>
+    <section id="panel-completed" class="section-panel"></section>
+    <section id="panel-results" class="section-panel"></section>
+
+    <section id="panel-pdfs" class="section-panel">
+      <div class="neu-card" style="margin-bottom:20px;">
+        <h3 style="font-size:18px; font-weight:800; margin-bottom:14px;">নতুন GK PDF যুক্ত করুন</h3>
+        <input type="text" id="pdf-title" class="neu-input" placeholder="PDF শিরোনাম" />
+        <input type="url" id="pdf-url" class="neu-input" placeholder="PDF লিংক (Google Drive / .pdf URL)" />
+        <input type="file" id="pdf-file" accept="application/pdf" class="neu-input" />
+        <button type="button" class="neu-btn primary" id="btn-save-pdf">
+          <i class="fa-solid fa-file-arrow-up"></i> Save GK PDF
+        </button>
+      </div>
+      <div id="pdf-list-container" class="grid-2"></div>
+    </section>
+
+    <section id="panel-create" class="section-panel">
+      <div class="neu-card">
+        <h3 style="font-size:18px; font-weight:800; margin-bottom:14px;">নতুন এক্সাম লিস্টে যুক্ত করুন</h3>
+        <input type="text" id="new-exam-title" class="neu-input" placeholder="এক্সামের নাম" />
+        <input type="text" id="new-exam-subject" class="neu-input" placeholder="বিষয় (যেমন: Bangla, English, GK)" />
+        <textarea id="new-exam-questions" class="neu-textarea" placeholder="প্রতি লাইনে একটি প্রশ্ন:
+প্রশ্ন | অপশন ১ | অপশন ২ | অপশন ৩ | অপশন ৪ | সঠিক_অপশন_নম্বর(1-4)"></textarea>
+        <button type="button" class="neu-btn primary" id="btn-create-exam">
+          <i class="fa-solid fa-check"></i> Add to Exam List
+        </button>
+      </div>
+    </section>
+
+    <!-- LIVE EXAM RUNNER -->
+    <section id="panel-runner" class="neu-card section-panel" style="margin-top:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <h2 id="running-exam-title" style="font-size:21px; font-weight:800;">Exam Title</h2>
+          <span id="running-q-counter" style="font-size:13px; color:var(--muted);">Question 1 of 1</span>
+        </div>
+        <button type="button" class="neu-btn sm" id="btn-exit-exam"><i class="fa-solid fa-xmark"></i> Exit</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="running-progress"></div></div>
+      <div id="running-q-text" style="font-size:19px; font-weight:700; margin-bottom:18px;"></div>
+      <div id="running-options"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; flex-wrap:wrap;">
+        <button type="button" class="neu-btn sm" id="prev-q-btn"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+        <button type="button" class="neu-btn sm" id="next-q-btn">Next <i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="neu-btn sm primary" id="submit-exam-btn"><i class="fa-solid fa-paper-plane"></i> Finish & Submit</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCTgSqtcDRtvfbIECDFEv_2jAEgModArXc",
+      authDomain: "gk-exam-2.firebaseapp.com",
+      projectId: "gk-exam-2",
+      storageBucket: "gk-exam-2.firebasestorage.app",
+      messagingSenderId: "52008698353",
+      appId: "1:52008698353:web:08a24e1451711ab72f0450",
+    };
+
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    } catch (e) {}
+
+    const db = firebase.firestore ? firebase.firestore() : null;
+    const STORAGE_KEY = "neu_exam_hub_v3";
+
+    const defaultState = {
+      studentName: "Student",
+      exams: [
+        {
+          id: "exam-19",
+          title: "DU B Unit 19th Model Test",
+          subject: "Bangla, English & GK",
+          questions: [
+            { q: "গৃহ শব্দের সমার্থক শব্দ নয় কোনটি?", options: ["নিকেতন", "আগার", "নিবিড়", "বাটী"], correct: 2 },
+            { q: "'Delirious' is most similar to", options: ["manic", "calm", "tasty", "suspicious"], correct: 0 },
+            { q: "বাংলাদেশ ভারত আন্তঃসীমান্ত নদী কতটি?", options: ["৫৭ টি", "৫৪ টি", "৫৮ টি", "৬০ টি"], correct: 1 },
+            { q: "দেশের প্রথম চা বাগান প্রতিষ্ঠিত হয় কোথায়?", options: ["সিলেট", "চট্টগ্রাম", "মৌলভীবাজার", "পঞ্চগড়"], correct: 0 }
+          ]
+        },
+        {
+          id: "exam-20",
+          title: "Bangla & GK Special Practice",
+          subject: "Bangla & General Knowledge",
+          questions: [
+            { q: "'কাকনিদ্রা' বাগ্ধারাটির অর্থ কী?", options: ["অনিষ্ট চিন্তা", "অগভীর সতর্ক নিদ্রা", "কপট নিদ্রা", "কাকের নিদ্রার ন্যায়"], correct: 1 },
+            { q: "মোংলা সমুদ্র বন্দর কোন নদীর তীরে অবস্থিত?", options: ["পশুর নদী", "কর্ণফুলী নদী", "আন্ধারমানিক নদী", "রূপসা নদী"], correct: 0 }
+          ]
+        }
+      ],
+      submissions: [],
+      pdfs: [
+        {
+          id: "pdf-1",
+          title: "বাংলাদেশ ও আন্তর্জাতিক জিকে সামারি",
+          url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          addedAt: new Date().toLocaleDateString("bn-BD")
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeExam = null;
+    let currentQIdx = 0;
+    let examAnswers = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return Object.assign({}, defaultState, JSON.parse(raw));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function escAttr(str) {
+      return String(str || "").replace(/"/g, """);
+    }
+
+    function showSection(sectionKey) {
+      const panels = {
+        pending: "panel-pending",
+        completed: "panel-completed",
+        results: "panel-results",
+        pdfs: "panel-pdfs",
+        create: "panel-create",
+        runner: "panel-runner"
+      };
+
+      const navs = {
+        pending: "nav-pending",
+        completed: "nav-completed",
+        results: "nav-results",
+        pdfs: "nav-pdfs",
+        create: "nav-create"
+      };
+
+      Object.keys(panels).forEach(function (k) {
+        const el = document.getElementById(panels[k]);
+        if (el) {
+          if (k === sectionKey) el.classList.add("show");
+          else el.classList.remove("show");
+        }
+      });
+
+      Object.keys(navs).forEach(function (k) {
+        const btn = document.getElementById(navs[k]);
+        if (btn) {
+          if (k === sectionKey) btn.classList.add("active");
+          else btn.classList.remove("active");
+        }
+      });
+    }
+
+    function updateHeaderName() {
+      const name = state.studentName || "Student";
+      document.getElementById("user-display-name").innerText = name;
+      document.getElementById("user-avatar").innerText = (name[0] || "S").toUpperCase();
+    }
+
+    function renderAll() {
+      updateHeaderName();
+      const doneIds = new Set(state.submissions.map(function (s) { return s.examId; }));
+      const pendingExams = state.exams.filter(function (ex) { return !doneIds.has(ex.id); });
+
+      document.getElementById("stat-total-exams").innerText = state.exams.length;
+      document.getElementById("stat-pending-exams").innerText = pendingExams.length;
+      document.getElementById("stat-done-exams").innerText = state.submissions.length;
+      document.getElementById("stat-pdfs").innerText = state.pdfs.length;
+
+      renderPending(pendingExams);
+      renderCompleted(state.submissions);
+      renderResults(state.submissions);
+      renderPdfs(state.pdfs);
+    }
+
+    function renderPending(pendingExams) {
+      const container = document.getElementById("panel-pending");
+      if (!pendingExams.length) {
+        container.innerHTML = '<div class="neu-card"><p style="color:var(--muted);">সব এক্সাম শেষ হয়েছে! নতুন এক্সাম দিতে Add Exam ট্যাবে যাও।</p></div>';
+        return;
+      }
+
+      container.innerHTML = '<div class="grid-2">' + pendingExams.map(function (ex) {
+        return (
+          '<div class="item-card">' +
+            '<div>' +
+              '<span class="tag pending"><i class="fa-regular fa-clock"></i> Pending</span>' +
+              '<h3 style="font-size:18px; font-weight:800;">' + esc(ex.title) + '</h3>' +
+              '<p style="font-size:13px; color:var(--muted); margin-top:4px;">' + esc(ex.subject) + ' • ' + ex.questions.length + ' Questions</p>' +
+            '</div>' +
+            '<button type="button" class="neu-btn primary start-exam-btn" data-exam-id="' + escAttr(ex.id) + '">' +
+              '<i class="fa-solid fa-play"></i> Start Exam' +
+            '</button>' +
+          '</div>'
+        );
+      }).join("") + '</div>';
+
+      container.querySelectorAll(".start-exam-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          startExamById(btn.getAttribute("data-exam-id"));
+        });
+      });
+    }
+
+    function renderCompleted(subs) {
+      const container = document.getElementById("panel-completed");
+      if (!subs.length) {
+        container.innerHTML = '<div class="neu-card"><p style="color:var(--muted);">এখনও কোনো এক্সাম দেওয়া হয়নি। Pending Exams থেকে শুরু করো।</p></div>';
+        return;
+      }
+
+      container.innerHTML = '<div class="grid-2">' + subs.map(function (sub) {
+        return (
+          '<div class="item-card">' +
+            '<div>' +
+              '<span class="tag done"><i class="fa-solid fa-circle-check"></i> Completed</span>' +
+              '<h3 style="font-size:18px; font-weight:800;">' + esc(sub.examTitle) + '</h3>' +
+              '<p style="font-size:14px; margin-top:6px;">' +
+                'Score: <strong>' + esc(sub.score) + '</strong> • ' +
+                '<span class="badge-right">Right: ' + sub.rightCount + '</span> • ' +
+                '<span class="badge-wrong">Wrong: ' + sub.wrongCount + '</span>' +
+              '</p>' +
+            '</div>' +
+            '<button type="button" class="neu-btn view-sub-btn" data-sub-id="' + escAttr(sub.id) + '">' +
+              '<i class="fa-solid fa-list-check"></i> View Individual Right & Wrong' +
+            '</button>' +
+          '</div>'
+        );
+      }).join("") + '</div>';
+
+      container.querySelectorAll(".view-sub-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          openResultForSubmission(btn.getAttribute("data-sub-id"));
+        });
+      });
+    }
+
+    function renderResults(subs) {
+      const container = document.getElementById("panel-results");
+      if (!subs.length) {
+        container.innerHTML = '<div class="neu-card"><p style="color:var(--muted);">এখনও কোনো রেজাল্ট নেই।</p></div>';
+        return;
+      }
+
+      container.innerHTML = subs.map(function (sub) {
+        const rightItems = sub.details.filter(function (d) { return d.isRight; });
+        const wrongItems = sub.details.filter(function (d) { return !d.isRight; });
+
+        const rightHtml = rightItems.length
+          ? rightItems.map(function (d, i) {
+              return (
+                '<div class="qa-box right">' +
+                  '<div style="font-weight:700;">' + (i + 1) + '. ' + esc(d.q) + '</div>' +
+                  '<div style="font-size:13px; margin-top:4px;">Your Answer: <span class="badge-right">' + esc(d.userAns) + '</span></div>' +
+                '</div>'
+              );
+            }).join("")
+          : '<p style="font-size:13px; color:var(--muted); margin-bottom:10px;">কোনো সঠিক উত্তর নেই।</p>';
+
+        const wrongHtml = wrongItems.length
+          ? wrongItems.map(function (d, i) {
+              return (
+                '<div class="qa-box wrong">' +
+                  '<div style="font-weight:700;">' + (i + 1) + '. ' + esc(d.q) + '</div>' +
+                  '<div style="font-size:13px; margin-top:4px;">Your Answer: <span class="badge-wrong">' + esc(d.userAns) + '</span></div>' +
+                  '<div style="font-size:13px;">Correct Answer: <span class="badge-right">' + esc(d.rightAns) + '</span></div>' +
+                '</div>'
+              );
+            }).join("")
+          : '<p style="font-size:13px; color:var(--success);">সব উত্তর সঠিক!</p>';
+
+        return (
+          '<div class="neu-card" id="sub-card-' + escAttr(sub.id) + '" style="margin-bottom:20px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">' +
+              '<div>' +
+                '<h3 style="font-size:20px; font-weight:800;">' + esc(sub.examTitle) + '</h3>' +
+                '<p style="font-size:13px; color:var(--muted);">' + esc(sub.submittedAt) + '</p>' +
+              '</div>' +
+              '<div style="font-weight:800; font-size:16px;">' +
+                'Score: <span style="color:var(--accent);">' + esc(sub.score) + '</span> | ' +
+                '<span class="badge-right">Right (' + rightItems.length + ')</span> | ' +
+                '<span class="badge-wrong">Wrong (' + wrongItems.length + ')</span>' +
+              '</div>' +
+            '</div>' +
+            '<h4 style="font-size:15px; font-weight:800; color:var(--success); margin-bottom:8px;">Individual Right Answers (' + rightItems.length + ')</h4>' +
+            rightHtml +
+            '<h4 style="font-size:15px; font-weight:800; color:var(--danger); margin:14px 0 8px;">Individual Wrong / Unanswered (' + wrongItems.length + ')</h4>' +
+            wrongHtml +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function openResultForSubmission(subId) {
+      showSection("results");
+      setTimeout(function () {
+        const el = document.getElementById("sub-card-" + subId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+
+    function startExamById(examId) {
+      const found = state.exams.find(function (e) { return e.id === examId; });
+      if (!found || !found.questions.length) return;
+      activeExam = found;
+      currentQIdx = 0;
+      examAnswers = new Array(found.questions.length).fill(null);
+
+      document.getElementById("running-exam-title").innerText = found.title;
+      showSection("runner");
+      renderRunningQuestion();
+    }
+
+    function renderRunningQuestion() {
+      if (!activeExam) return;
+      const total = activeExam.questions.length;
+      const qObj = activeExam.questions[currentQIdx];
+      document.getElementById("running-q-counter").innerText = "Question " + (currentQIdx + 1) + " of " + total;
+      document.getElementById("running-progress").style.width = (((currentQIdx + 1) / total) * 100) + "%";
+      document.getElementById("running-q-text").innerText = (currentQIdx + 1) + ". " + qObj.q;
+
+      const optsWrap = document.getElementById("running-options");
+      optsWrap.innerHTML = qObj.options.map(function (opt, idx) {
+        const selected = examAnswers[currentQIdx] === idx ? "selected" : "";
+        const iconClass = examAnswers[currentQIdx] === idx ? "fa-circle-dot" : "fa-circle";
+        return (
+          '<button type="button" class="opt-btn ' + selected + '" data-opt-idx="' + idx + '">' +
+            '<span>' + esc(opt) + '</span>' +
+            '<i class="fa-regular ' + iconClass + '"></i>' +
+          '</button>'
+        );
+      }).join("");
+
+      optsWrap.querySelectorAll(".opt-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          examAnswers[currentQIdx] = parseInt(btn.getAttribute("data-opt-idx"), 10);
+          renderRunningQuestion();
+        });
+      });
+
+      document.getElementById("prev-q-btn").disabled = currentQIdx === 0;
+      document.getElementById("next-q-btn").disabled = currentQIdx === total - 1;
+    }
+
+    function submitCurrentExam() {
+      if (!activeExam) return;
+      let rightCount = 0;
+      let wrongCount = 0;
+
+      const details = activeExam.questions.map(function (qObj, idx) {
+        const picked = examAnswers[idx];
+        const rightAns = qObj.options[qObj.correct] || "";
+        const isRight = picked === qObj.correct;
+        if (isRight) rightCount++;
+        else wrongCount++;
+
+        return {
+          q: qObj.q,
+          userAns: picked !== null ? qObj.options[picked] : "Not Answered",
+          rightAns: rightAns,
+          isRight: isRight
+        };
+      });
+
+      const score = Math.max(0, (rightCount * 1) - (wrongCount * 0.25)).toFixed(2);
+      const submission = {
+        id: "sub-" + Date.now(),
+        studentName: state.studentName || "Student",
+        examId: activeExam.id,
+        examTitle: activeExam.title,
+        score: score,
+        rightCount: rightCount,
+        wrongCount: wrongCount,
+        details: details,
+        submittedAt: new Date().toLocaleString("bn-BD")
+      };
+
+      state.submissions.unshift(submission);
+      saveState();
+
+      if (db) {
+        db.collection("quiz_results 19").add({
+          studentName: state.studentName || "Student",
+          examTitle: activeExam.title,
+          totalScore: score,
+          correctAnswers: rightCount,
+          wrongAnswers: wrongCount,
+          details: details,
+          submittedAt: new Date().toISOString()
+        }).catch(function () {});
+      }
+
+      activeExam = null;
+      renderAll();
+      openResultForSubmission(submission.id);
+    }
+
+    function renderPdfs(pdfs) {
+      const container = document.getElementById("pdf-list-container");
+      if (!pdfs.length) {
+        container.innerHTML = '<div class="neu-card"><p style="color:var(--muted);">কোনো GK PDF নেই।</p></div>';
+        return;
+      }
+
+      container.innerHTML = pdfs.map(function (pdf) {
+        return (
+          '<div class="item-card">' +
+            '<div>' +
+              '<span class="tag"><i class="fa-solid fa-file-pdf"></i> GK PDF</span>' +
+              '<h4 style="font-size:17px; font-weight:800;">' + esc(pdf.title) + '</h4>' +
+              '<p style="font-size:12px; color:var(--muted); margin-top:4px;">Added: ' + esc(pdf.addedAt) + '</p>' +
+            '</div>' +
+            '<div style="display:flex; gap:8px;">' +
+              '<a class="neu-btn sm primary" style="text-decoration:none;" href="' + escAttr(pdf.url) + '" target="_blank" rel="noopener noreferrer">' +
+                '<i class="fa-solid fa-eye"></i> Open PDF' +
+              '</a>' +
+              '<button type="button" class="neu-btn sm del-pdf-btn" data-pdf-id="' + escAttr(pdf.id) + '">' +
+                '<i class="fa-solid fa-trash"></i>' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      container.querySelectorAll(".del-pdf-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const id = btn.getAttribute("data-pdf-id");
+          state.pdfs = state.pdfs.filter(function (p) { return p.id !== id; });
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    document.getElementById("nav-pending").addEventListener("click", function () { showSection("pending"); });
+    document.getElementById("nav-completed").addEventListener("click", function () { showSection("completed"); });
+    document.getElementById("nav-results").addEventListener("click", function () { showSection("results"); });
+    document.getElementById("nav-pdfs").addEventListener("click", function () { showSection("pdfs"); });
+    document.getElementById("nav-create").addEventListener("click", function () { showSection("create"); });
+
+    document.getElementById("btn-edit-name").addEventListener("click", function () {
+      const next = prompt("নতুন নাম লিখুন:", state.studentName || "Student");
+      if (next && next.trim()) {
+        state.studentName = next.trim();
+        saveState();
+        updateHeaderName();
+      }
+    });
+
+    document.getElementById("btn-exit-exam").addEventListener("click", function () {
+      activeExam = null;
+      showSection("pending");
+    });
+
+    document.getElementById("prev-q-btn").addEventListener("click", function () {
+      if (activeExam && currentQIdx > 0) {
+        currentQIdx--;
+        renderRunningQuestion();
+      }
+    });
+
+    document.getElementById("next-q-btn").addEventListener("click", function () {
+      if (activeExam && currentQIdx < activeExam.questions.length - 1) {
+        currentQIdx++;
+        renderRunningQuestion();
+      }
+    });
+
+    document.getElementById("submit-exam-btn").addEventListener("click", submitCurrentExam);
+
+    document.getElementById("btn-save-pdf").addEventListener("click", function () {
+      const title = document.getElementById("pdf-title").value.trim();
+      const urlVal = document.getElementById("pdf-url").value.trim();
+      const fileObj = document.getElementById("pdf-file").files[0];
+
+      if (!title) {
+        alert("PDF শিরোনাম দিন।");
+        return;
+      }
+
+      if (fileObj) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          state.pdfs.unshift({
+            id: "pdf-" + Date.now(),
+            title: title,
+            url: ev.target.result,
+            addedAt: new Date().toLocaleDateString("bn-BD")
+          });
+          saveState();
+          document.getElementById("pdf-title").value = "";
+          document.getElementById("pdf-url").value = "";
+          document.getElementById("pdf-file").value = "";
+          renderAll();
+        };
+        reader.readAsDataURL(fileObj);
+        return;
+      }
+
+      if (!urlVal) {
+        alert("PDF লিংক দিন অথবা ফাইল সিলেক্ট করুন।");
+        return;
+      }
+
+      state.pdfs.unshift({
+        id: "pdf-" + Date.now(),
+        title: title,
+        url: urlVal,
+        addedAt: new Date().toLocaleDateString("bn-BD")
+      });
+      saveState();
+      document.getElementById("pdf-title").value = "";
+      document.getElementById("pdf-url").value = "";
+      renderAll();
+    });
+
+    document.getElementById("btn-create-exam").addEventListener("click", function () {
+      const title = document.getElementById("new-exam-title").value.trim();
+      const subject = document.getElementById("new-exam-subject").value.trim() || "General";
+      const lines = document.getElementById("new-exam-questions").value.trim().split("\n").filter(Boolean);
+
+      if (!title || !lines.length) {
+        alert("এক্সামের নাম এবং প্রশ্ন দিন।");
+        return;
+      }
+
+      const questions = [];
+      for (let i = 0; i < lines.length; i++) {
+        const p = lines[i].split("|").map(function (s) { return s.trim(); });
+        if (p.length >= 6) {
+          const n = parseInt(p[5], 10);
+          questions.push({
+            q: p[0],
+            options: [p[1], p[2], p[3], p[4]],
+            correct: (n >= 1 && n <= 4) ? (n - 1) : 0
+          });
+        }
+      }
+
+      if (!questions.length) {
+        alert("ফরম্যাট: প্রশ্ন | অপশন ১ | অপশন ২ | অপশন ৩ | অপশন ৪ | সঠিক_নম্বর(1-4)");
+        return;
+      }
+
+      state.exams.unshift({
+        id: "exam-" + Date.now(),
+        title: title,
+        subject: subject,
+        questions: questions
+      });
+      saveState();
+
+      document.getElementById("new-exam-title").value = "";
+      document.getElementById("new-exam-subject").value = "";
+      document.getElementById("new-exam-questions").value = "";
+
+      renderAll();
+      showSection("pending");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
